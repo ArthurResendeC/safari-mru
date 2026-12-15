@@ -1,7 +1,7 @@
 {
-  "name": "safari-mru",
+  "name": "safari-mru-tab-switcher",
   "private": true,
-  "description": "Ctrl+Tab no Safari em ordem de uso recente, com miniaturas.",
+  "description": "Ctrl+Tab in Safari in most-recently-used (MRU) order, with a thumbnail overlay. Safari Web Extension + macOS menu bar app.",
   "license": "MIT",
   "type": "module",
   "scripts": {
