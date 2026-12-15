@@ -1,0 +1,19 @@
+{
+  "name": "safari-mru",
+  "private": true,
+  "description": "Ctrl+Tab no Safari em ordem de uso recente, com miniaturas.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node extension/build.ts",
+    "typecheck": "tsc --noEmit",
+    "dev": "node extension/build.ts --watch & tsc --noEmit --watch --preserveWatchOutput",
+    "dev:safari": "./dev-safari.sh"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "SafariMRU",
+  "version": "0.1.0",
+  "description": "Ctrl+Tab em ordem de uso recente, com miniaturas.",
+  "permissions": ["tabs", "storage", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

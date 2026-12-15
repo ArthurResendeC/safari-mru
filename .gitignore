@@ -1,0 +1,6 @@
+node_modules/
+build/
+extension/dist/
+xcode/**/xcuserdata/
+.team-id
+.DS_Store
