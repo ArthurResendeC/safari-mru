@@ -15,43 +15,17 @@
       "kind": "group",
       "path": "SafariMRU",
       "children": [
+        { "path": "main.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
         { "path": "AppDelegate.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
-        { "path": "ViewController.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
-        {
-          "kind": "variant-group",
-          "name": "Main.storyboard",
-          "target-membership": [
-            "SafariMRU/resources",
-          ],
-          "children": [
-            {
-              "path": "Base.lproj/Main.storyboard",
-            },
-          ],
-        },
+        { "path": "TabStore.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
+        { "path": "StateServer.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
+        { "path": "KeyboardTap.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
+        { "path": "SafariBridge.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
+        { "path": "Switcher.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
+        { "path": "Overlay.swift", "target-membership": [ "SafariMRU/compile-sources" ] },
         { "path": "Assets.xcassets", "target-membership": [ "SafariMRU/resources" ] },
         { "path": "Info.plist" },
-        {
-          "kind": "group",
-          "path": "Resources",
-          "children": [
-            {
-              "kind": "variant-group",
-              "name": "Main.html",
-              "target-membership": [
-                "SafariMRU/resources",
-              ],
-              "children": [
-                {
-                  "path": "Base.lproj/Main.html",
-                },
-              ],
-            },
-            { "path": "Icon.png", "target-membership": [ "SafariMRU/resources" ] },
-            { "path": "Style.css", "target-membership": [ "SafariMRU/resources" ] },
-            { "path": "Script.js", "target-membership": [ "SafariMRU/resources" ] },
-          ],
-        },
+        { "path": "SafariMRU.entitlements" },
       ],
     }, {
       "kind": "group",
@@ -104,17 +78,16 @@
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
-        "ENABLE_APP_SANDBOX": "YES",
+        "CODE_SIGN_ENTITLEMENTS": "SafariMRU/SafariMRU.entitlements",
+        "ENABLE_APP_SANDBOX": "NO",
         "ENABLE_HARDENED_RUNTIME": "YES",
-        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
-        "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "SafariMRU/Info.plist",
+        "INFOPLIST_KEY_LSUIElement": "YES",
+        "INFOPLIST_KEY_NSAppleEventsUsageDescription": "O SafariMRU troca de aba no Safari quando você solta o Ctrl.",
         "INFOPLIST_KEY_CFBundleDisplayName": "SafariMRU",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
-        "INFOPLIST_KEY_NSMainStoryboardFile": "Main",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
-        "INFOPLIST_KEY_NSViewGestureRecognizerIsExclusive": "NO",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
@@ -123,8 +96,6 @@
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
-          "-framework",
-          "WebKit",
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "br.com.arthurresende.SafariMRU",
         "PRODUCT_NAME": "$(TARGET_NAME)",

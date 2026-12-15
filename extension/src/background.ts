@@ -1,3 +1,4 @@
+import { pushThumb, scheduleNativeSync, type NativeState } from "./native.ts";
 import { api, type Message, type SwitcherData } from "./types.ts";
 
 const STORAGE_KEY = "mru";
@@ -11,10 +12,14 @@ const thumbs = new Map<number, string>();
 
 const storage = api.storage.session ?? api.storage.local;
 
+/** Janela em foco, para o app nativo saber qual lista mostrar. */
+let focusedWindowId: number | null = null;
+
 // ---------- persistência ----------
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function save() {
+  syncNative();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const obj: Record<string, number[]> = {};
@@ -49,6 +54,11 @@ async function hydrate() {
     const active = wTabs.find((t) => t.active);
     if (active) moveToFront(order, active.id!);
     mru.set(windowId, order);
+  }
+  try {
+    focusedWindowId = (await api.windows.getLastFocused()).id ?? null;
+  } catch {
+    focusedWindowId = null;
   }
   save();
 }
@@ -92,7 +102,9 @@ async function capture(windowId: number, tabId: number) {
     const [active] = await api.tabs.query({ active: true, windowId });
     if (active?.id !== tabId) return; // o usuário já trocou de novo
     const raw = await api.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: 50 });
-    thumbs.set(tabId, await shrink(raw));
+    const thumb = await shrink(raw);
+    thumbs.set(tabId, thumb);
+    pushThumb(tabId, thumb);
   } catch (e) {
     // Páginas internas, Start Page, sem permissão no site etc.
     console.debug("[mru] capture falhou", tabId, e);
@@ -159,6 +171,16 @@ api.tabs.onUpdated.addListener(async (tabId, info, tab) => {
     await ready;
     scheduleCapture(tab.windowId, tabId, 300);
   }
+  // Título e URL aparecem no overlay nativo.
+  if (info.title !== undefined || info.url !== undefined) syncNative();
+});
+
+api.tabs.onMoved?.addListener(() => syncNative()); // muda o índice usado pelo app
+
+api.windows?.onFocusChanged.addListener((windowId) => {
+  if (windowId === api.windows.WINDOW_ID_NONE) return;
+  focusedWindowId = windowId;
+  syncNative();
 });
 
 api.tabs.onDetached?.addListener(async (tabId) => {
@@ -178,6 +200,41 @@ api.windows?.onRemoved.addListener(async (windowId) => {
   mru.delete(windowId);
   save();
 });
+
+// ---------- app nativo (fase 2) ----------
+
+function syncNative() {
+  scheduleNativeSync(buildNativeState, (id) => thumbs.get(id));
+}
+
+async function buildNativeState(): Promise<NativeState> {
+  await ready;
+  const all = await api.tabs.query({});
+  const byWindow = new Map<number, chrome.tabs.Tab[]>();
+  for (const t of all) {
+    if (t.id === undefined) continue;
+    const list = byWindow.get(t.windowId) ?? [];
+    list.push(t);
+    byWindow.set(t.windowId, list);
+  }
+
+  const windows: NativeState["windows"] = [];
+  for (const [windowId, wTabs] of byWindow) {
+    const info = new Map(wTabs.map((t) => [t.id!, t]));
+    const order = (mru.get(windowId) ?? []).filter((id) => info.has(id));
+    for (const t of wTabs) if (!order.includes(t.id!)) order.push(t.id!);
+    const active = wTabs.find((t) => t.active);
+    if (active) moveToFront(order, active.id!);
+    windows.push({
+      id: windowId,
+      tabs: order.map((id) => {
+        const t = info.get(id)!;
+        return { id, index: t.index, title: t.title || t.url || "Sem título", url: t.url ?? "" };
+      }),
+    });
+  }
+  return { focusedWindowId, windows };
+}
 
 // ---------- mensagens do content script ----------
 
@@ -220,6 +277,7 @@ api.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
 
   switch (msg.type) {
     case "getSwitcherData":
+      syncNative();
       return reply(getSwitcherData(sender));
     case "activateTab":
       return reply(api.tabs.update(msg.tabId, { active: true }));
