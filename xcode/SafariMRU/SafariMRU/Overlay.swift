@@ -174,13 +174,25 @@ private struct CardView: View {
     }
 }
 
-private struct LetterIcon: View {
-    let tab: TabInfo
+/// Inicial do domínio (ou do título) num quadradinho, no lugar do favicon.
+struct LetterIcon: View {
+    let url: String
+    let title: String
     let size: CGFloat
 
+    init(tab: TabInfo, size: CGFloat) {
+        self.init(url: tab.url, title: tab.title, size: size)
+    }
+
+    init(url: String, title: String = "", size: CGFloat) {
+        self.url = url
+        self.title = title
+        self.size = size
+    }
+
     private var letter: String {
-        let host = URL(string: tab.url)?.host()?.replacingOccurrences(of: "www.", with: "") ?? ""
-        return String((host.first ?? tab.title.first ?? "•")).uppercased()
+        let host = URL(string: url)?.host()?.replacingOccurrences(of: "www.", with: "") ?? ""
+        return String((host.first ?? title.first ?? "•")).uppercased()
     }
 
     var body: some View {
@@ -193,7 +205,7 @@ private struct LetterIcon: View {
 }
 
 /// Fundo com blur do que está atrás da janela (material de HUD).
-private struct VisualEffect: NSViewRepresentable {
+struct VisualEffect: NSViewRepresentable {
     let cornerRadius: CGFloat
 
     func makeNSView(context: Context) -> NSVisualEffectView {
