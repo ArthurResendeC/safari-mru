@@ -55,6 +55,17 @@ final class TabStore {
         return window?.tabs
     }
 
+    /// Todas as abas de todas as janelas, para a busca do ⌘T.
+    func commandCandidates() -> [CommandParse.Candidate] {
+        guard let state else { return [] }
+        let focused = state.windows.first { $0.id == state.focusedWindowId }?.id ?? state.windows.first?.id
+        return state.windows.flatMap { window in
+            window.tabs.enumerated().map { position, tab in
+                CommandParse.Candidate(tab: tab, windowId: window.id, mruPosition: position, inFocusedWindow: window.id == focused)
+            }
+        }
+    }
+
     /// Atualização otimista depois de trocar de aba, antes de a extensão confirmar.
     func markActivated(tabId: Int) {
         guard var state else { return }

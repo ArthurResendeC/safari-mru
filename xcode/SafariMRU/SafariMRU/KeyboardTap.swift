@@ -16,9 +16,13 @@ final class KeyboardTap {
     private static let log = Logger(subsystem: "SafariMRU", category: "tap")
     private static let tabKey: Int64 = 48
     private static let escapeKey: Int64 = 53
+    private static let tKey: Int64 = 17
     static let safariBundleIDs: Set<String> = ["com.apple.Safari", "com.apple.SafariTechnologyPreview"]
 
     weak var delegate: KeyboardTapDelegate?
+    /// ⌘T com o Safari em primeiro plano (`isRepeat`: tecla segurada).
+    /// Devolve true se o evento deve ser engolido.
+    var onCommandT: ((_ isRepeat: Bool) -> Bool)?
     private var tap: CFMachPort?
     private(set) var isSafariFrontmost = false
 
@@ -74,8 +78,18 @@ final class KeyboardTap {
             return pass
 
         case .keyDown:
+            // Teclas que o próprio app mandou para o Safari (ex.: ⌘T da "Nova aba").
+            if event.getIntegerValueField(.eventSourceUserData) == SafariBridge.syntheticEventMarker { return pass }
             let key = event.getIntegerValueField(.keyboardEventKeycode)
             let flags = event.flags
+            if key == Self.tKey,
+               isSafariFrontmost,
+               flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]) == .maskCommand,
+               delegate?.isSessionActive != true,
+               let onCommandT {
+                let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+                return onCommandT(isRepeat) ? nil : pass
+            }
             if key == Self.tabKey,
                flags.contains(.maskControl),
                !flags.contains(.maskCommand),

@@ -6,6 +6,8 @@ Safari's built-in Ctrl+Tab cycles through tabs left to right. This project makes
 
 Hold **Ctrl** and press **Tab** to move forward through the list, **Shift+Tab** to move back, and release Ctrl to switch tabs. **Esc** closes the overlay without switching, and clicking a card switches to that tab. A quick tap (Ctrl+Tab and release) toggles straight between your two most recent tabs, without showing the overlay.
 
+The app also turns **⌘T** into an Arc-style command bar: it searches open tabs in every window and your Safari history, suggests Google searches, opens URLs and supports prefix shortcuts. See [⌘T command bar](#t-command-bar).
+
 Personal project, not on the App Store: you build and run it on your own Mac.
 
 ## How it works
@@ -32,6 +34,44 @@ keyboard ──(CGEventTap: Ctrl+Tab)──────────────�
 ### Without the app (fallback)
 
 If the app isn't running, or hasn't received data from the extension yet, Ctrl+Tab goes through to the page. The extension's **content script** then takes over and shows an HTML overlay inside the page, in a closed Shadow DOM. This mode requires [remapping Safari's native shortcuts](#3-remap-safaris-native-shortcuts) and has more limitations (see below).
+
+## ⌘T command bar
+
+While the app is running and has data from the extension, **⌘T** in Safari opens a bar at the top of the window instead of a new tab.
+
+| What you type | What shows up |
+| --- | --- |
+| nothing | the 5 most recently used tabs in the window, and **New tab** |
+| text | tabs from **every window** with those words in the title or URL, pages from your **Safari history**, a Google search and Google suggestions |
+| something like `apple.com` or `localhost:3000` | **Open** the URL in a new tab |
+| `gh react` | search in the `gh` mode (see below) |
+
+- **↑/↓** or **⌃N/⌃P** move the selection, **Enter** runs it, **Esc** closes the bar, and clicking a row runs that row.
+- Picking a tab from another window brings that window to the front.
+- **⌘T again** while the bar is open opens Safari's native new tab, with focus in the address bar.
+- Without the app, or before the extension has sent data, ⌘T works as usual.
+
+**History:** Safari doesn't let extensions read the history, so the app reads `~/Library/Safari/History.db` directly. It opens the file read-only and copies nothing. This needs **Full Disk Access**: System Settings → Privacy & Security → Full Disk Access → **+** → `build/Build/Products/Debug/SafariMRU.app`. The app's menu shows whether access is granted and has a shortcut to that setting. Without the permission, ⌘T just doesn't show history. Typing a site's name, such as `railway`, puts its home page first. Search result pages and pages already open in a tab are left out.
+
+Suggestions send what you type to Google, like any browser address bar. They aren't requested for URLs or inside a mode.
+
+### Prefix modes
+
+Modes live in `~/Library/Application Support/SafariMRU/commands.json`. The app creates this file the first time, and the menu item **Edit ⌘T commands…** also opens it:
+
+```json
+{
+  "modes": {
+    "gh": { "label": "GitHub", "url": "https://github.com/search?type=repositories&q=%s" },
+    "yt": { "label": "YouTube", "url": "https://www.youtube.com/results?search_query=%s" }
+  }
+}
+```
+
+- `%s` is replaced by the URL-encoded query.
+- Typing `gh foo` and pressing Enter opens it directly.
+- Typing just `gh` and pressing Enter **locks the mode**: a badge with the mode's name appears, and everything you type after that goes to it. Backspace on an empty field leaves the mode.
+- The file is reread on every ⌘T, so you don't need to restart the app.
 
 ## Requirements
 
@@ -135,12 +175,16 @@ xcode/SafariMRU/
   SafariMRU/            # menu bar app (not sandboxed)
     main.swift          # agent entry point (LSUIElement)
     AppDelegate.swift   # menu, permissions, open at login
-    KeyboardTap.swift   # CGEventTap: Ctrl+Tab, Esc, Ctrl release
-    Switcher.swift      # session logic (same semantics as content.ts)
+    KeyboardTap.swift   # CGEventTap: Ctrl+Tab, ⌘T, Esc, Ctrl release
+    Switcher.swift      # session logic (same semantics as content.ts) + TabActivator
     Overlay.swift       # NSPanel + SwiftUI
+    CommandBar.swift    # ⌘T bar: panel, rows, suggestions, keyboard
+    CommandParse.swift  # pure ⌘T logic: prefixes, URL detection, tab ranking
+    CommandConfig.swift # commands.json (prefix modes)
+    SafariHistory.swift # reads Safari's History.db (SQLite, read-only)
     StateServer.swift   # HTTP on 127.0.0.1:47823 (/state, /thumb, /ping, /debug)
     TabStore.swift      # tab state + in-memory thumbnails
-    SafariBridge.swift  # AppleScript to switch tabs
+    SafariBridge.swift  # AppleScript to switch tabs and open URLs
   SafariMRU Extension/  # appex that bundles the extension (sandboxed)
 dev-safari.sh           # build + signing + open the app
 ```

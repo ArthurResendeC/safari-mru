@@ -4,11 +4,6 @@ import AppKit
 final class Switcher: KeyboardTapDelegate {
     /// Tempo segurando Ctrl antes de mostrar o overlay (toque rápido troca direto).
     private static let openDelay: TimeInterval = 0.1
-    /// Limite de espera pela confirmação de que a tela cheia acabou.
-    private static let fullscreenExitTimeout: TimeInterval = 1.5
-    /// Folga para a animação de saída da tela cheia terminar.
-    private static let fullscreenExitSettle: TimeInterval = 0.35
-
     private struct Session {
         let tabs: [TabInfo]
         /// Passos a partir da aba atual: 1 = anterior na ordem de uso, -1 = a mais antiga.
@@ -18,12 +13,14 @@ final class Switcher: KeyboardTapDelegate {
 
     private let store: TabStore
     private let overlay: OverlayController
+    private let activator: TabActivator
     private var session: Session?
     private var openWork: DispatchWorkItem?
 
     init(store: TabStore, overlay: OverlayController) {
         self.store = store
         self.overlay = overlay
+        self.activator = TabActivator(store: store)
         overlay.onPick = { [weak self] tabId in self?.pick(tabId: tabId) }
     }
 
@@ -76,24 +73,49 @@ final class Switcher: KeyboardTapDelegate {
     }
 
     private func activate(_ tab: TabInfo, from current: TabInfo) {
-        guard tab.id != current.id else { return }
+        activator.activate(tab, from: current, anyWindow: false)
+    }
+}
 
-        // Vídeo (ou outro elemento) em tela cheia: o Safari ignora a troca de aba.
-        // Sai da tela cheia com Esc, espera a extensão confirmar e só então troca.
-        if store.isFullscreen(tabId: current.id) {
+/// Troca de aba pelo AppleScript. Se a aba atual tem vídeo em tela cheia, sai dela antes:
+/// o Safari ignora a troca de aba nesse estado. Usado pelo Ctrl+Tab e pelo ⌘T.
+final class TabActivator {
+    /// Limite de espera pela confirmação de que a tela cheia acabou.
+    private static let fullscreenExitTimeout: TimeInterval = 1.5
+    /// Folga para a animação de saída da tela cheia terminar.
+    private static let fullscreenExitSettle: TimeInterval = 0.35
+
+    private let store: TabStore
+
+    init(store: TabStore) {
+        self.store = store
+    }
+
+    /// `current`: aba ativa da janela da frente, se conhecida.
+    /// `anyWindow`: procura a aba em todas as janelas, não só na da frente.
+    func activate(_ tab: TabInfo, from current: TabInfo?, anyWindow: Bool) {
+        guard tab.id != current?.id else { return }
+
+        // Vídeo (ou outro elemento) em tela cheia: sai com Esc, espera a extensão
+        // confirmar e só então troca.
+        if let current, store.isFullscreen(tabId: current.id) {
             SafariBridge.sendEscape()
             waitForFullscreenExit(of: current.id, deadline: Date().addingTimeInterval(Self.fullscreenExitTimeout)) { [weak self] in
-                self?.switchTo(tab)
+                self?.switchTo(tab, anyWindow: anyWindow)
             }
             return
         }
         // Fora do callback do event tap, para não segurar o teclado.
-        DispatchQueue.main.async { [weak self] in self?.switchTo(tab) }
+        DispatchQueue.main.async { [weak self] in self?.switchTo(tab, anyWindow: anyWindow) }
     }
 
-    private func switchTo(_ tab: TabInfo) {
+    private func switchTo(_ tab: TabInfo, anyWindow: Bool) {
         store.markActivated(tabId: tab.id)
-        SafariBridge.activate(tab)
+        if anyWindow {
+            SafariBridge.activateAnywhere(tab)
+        } else {
+            SafariBridge.activate(tab)
+        }
     }
 
     private func waitForFullscreenExit(of tabId: Int, deadline: Date, then done: @escaping () -> Void) {
