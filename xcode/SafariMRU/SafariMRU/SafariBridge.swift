@@ -73,6 +73,19 @@ enum SafariBridge {
         }
     }
 
+    /// Manda um Esc para o Safari (sai da tela cheia de um vídeo).
+    static func sendEscape() {
+        guard let safari = NSWorkspace.shared.frontmostApplication,
+              KeyboardTap.safariBundleIDs.contains(safari.bundleIdentifier ?? "")
+        else { return }
+        let source = CGEventSource(stateID: .hidSystemState)
+        for keyDown in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: 53, keyDown: keyDown)
+            event?.flags = []
+            event?.postToPid(safari.processIdentifier)
+        }
+    }
+
     /// Pede (ou confere) a permissão de Automação para controlar o Safari.
     /// Só pergunta se o Safari estiver aberto, para não abri-lo à toa.
     static func automationPermission(ask: Bool) -> OSStatus? {

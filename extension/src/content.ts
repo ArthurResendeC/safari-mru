@@ -116,6 +116,17 @@ window.addEventListener(
   true,
 );
 
+// ---------- tela cheia ----------
+
+// Avisa a extensão quando a página entra ou sai de tela cheia (ex.: vídeo).
+// O app nativo usa isso para sair da tela cheia antes de trocar de aba.
+function reportFullscreen() {
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  void send({ type: "fullscreen", active: !!(document.fullscreenElement ?? doc.webkitFullscreenElement) });
+}
+document.addEventListener("fullscreenchange", reportFullscreen);
+document.addEventListener("webkitfullscreenchange", reportFullscreen);
+
 // Evita o overlay preso se a janela perder o foco no meio da sessão.
 window.addEventListener("blur", () => end());
 document.addEventListener("visibilitychange", () => {

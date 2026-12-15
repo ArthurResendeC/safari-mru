@@ -17,6 +17,8 @@ export interface NativeTab {
 export interface NativeState {
   focusedWindowId: number | null;
   windows: { id: number; tabs: NativeTab[] }[];
+  /** Abas com um elemento em tela cheia (vídeo etc.): o app sai da tela cheia antes de trocar. */
+  fullscreenTabIds: number[];
 }
 
 let lastFailure = 0;

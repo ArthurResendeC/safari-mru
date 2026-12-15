@@ -24,6 +24,7 @@ teclado ──(CGEventTap: Ctrl+Tab)──────────────�
 - **Teclado:** um `CGEventTap` no app engole Ctrl+Tab, Ctrl+Shift+Tab e Esc **só quando o Safari está em primeiro plano** e detecta quando o Ctrl é solto. Como acontece antes do Safari, funciona em qualquer lugar: Start Page, barra de endereço, PDFs e iframes.
 - **Extensão → app:** o background da extensão faz `fetch` para um servidor HTTP mínimo do app, que só escuta em `127.0.0.1`. A cada mudança, ele envia a lista de abas, com título, URL e posição, além das miniaturas. As miniaturas são tiradas com `tabs.captureVisibleTab` quando a aba é ativada ou termina de carregar, e reduzidas para 320px.
 - **App → Safari:** a troca é feita por AppleScript, pela posição da aba, conferindo a URL. Não depende de o processo da extensão estar ativo.
+- **Vídeo em tela cheia:** o content script avisa quando a página entra em tela cheia (Fullscreen API). Se a aba atual estiver assim ao trocar, o app manda um Esc para o Safari, espera a extensão confirmar a saída da tela cheia (até 1,5s) e só então troca de aba, como no Zen. O Esc só é enviado quando a tela cheia foi confirmada.
 - **Overlay:** um `NSPanel` em SwiftUI que não rouba o foco do Safari, com fundo de blur e centralizado na tela da janela do Safari.
 
 ### Modo sem o app (fallback)

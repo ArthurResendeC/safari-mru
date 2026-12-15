@@ -15,6 +15,9 @@ const storage = api.storage.session ?? api.storage.local;
 /** Janela em foco, para o app nativo saber qual lista mostrar. */
 let focusedWindowId: number | null = null;
 
+/** Abas com um elemento em tela cheia, informadas pelo content script. */
+const fullscreenTabs = new Set<number>();
+
 // ---------- persistência ----------
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -162,6 +165,7 @@ api.tabs.onRemoved.addListener(async (tabId) => {
   await ready;
   removeTab(tabId);
   thumbs.delete(tabId);
+  fullscreenTabs.delete(tabId);
   save();
 });
 
@@ -233,7 +237,7 @@ async function buildNativeState(): Promise<NativeState> {
       }),
     });
   }
-  return { focusedWindowId, windows };
+  return { focusedWindowId, windows, fullscreenTabIds: [...fullscreenTabs] };
 }
 
 // ---------- mensagens do content script ----------
@@ -279,6 +283,14 @@ api.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
     case "getSwitcherData":
       syncNative();
       return reply(getSwitcherData(sender));
+    case "fullscreen": {
+      const tabId = sender.tab?.id;
+      if (tabId === undefined) return false;
+      if (msg.active) fullscreenTabs.add(tabId);
+      else fullscreenTabs.delete(tabId);
+      syncNative();
+      return false;
+    }
     case "activateTab":
       return reply(api.tabs.update(msg.tabId, { active: true }));
   }

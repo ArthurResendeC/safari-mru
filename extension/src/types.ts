@@ -12,7 +12,8 @@ export interface SwitcherData {
 
 export type Message =
   | { type: "getSwitcherData" }
-  | { type: "activateTab"; tabId: number };
+  | { type: "activateTab"; tabId: number }
+  | { type: "fullscreen"; active: boolean };
 
 // O Safari expõe `browser.*` (com Promises) e `chrome.*`. Os tipos de
 // @types/chrome já descrevem as versões com Promise da MV3.

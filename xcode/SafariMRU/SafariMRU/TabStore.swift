@@ -17,6 +17,8 @@ struct WindowState: Decodable {
 struct BrowserState: Decodable {
     let focusedWindowId: Int?
     var windows: [WindowState]
+    /// Abas com um elemento em tela cheia (vídeo etc.).
+    var fullscreenTabIds: [Int]?
 }
 
 /// Estado recebido da extensão, mais as miniaturas, que ficam em memória no app.
@@ -40,6 +42,10 @@ final class TabStore {
               let image = NSImage(data: data)
         else { return }
         thumbs[tabId] = image
+    }
+
+    func isFullscreen(tabId: Int) -> Bool {
+        state?.fullscreenTabIds?.contains(tabId) ?? false
     }
 
     /// Abas da janela em foco, em ordem de uso.
