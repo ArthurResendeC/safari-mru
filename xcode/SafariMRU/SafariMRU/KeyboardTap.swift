@@ -17,12 +17,16 @@ final class KeyboardTap {
     private static let tabKey: Int64 = 48
     private static let escapeKey: Int64 = 53
     private static let tKey: Int64 = 17
+    private static let cKey: Int64 = 8
     static let safariBundleIDs: Set<String> = ["com.apple.Safari", "com.apple.SafariTechnologyPreview"]
 
     weak var delegate: KeyboardTapDelegate?
     /// ⌘T com o Safari em primeiro plano (`isRepeat`: tecla segurada).
     /// Devolve true se o evento deve ser engolido.
     var onCommandT: ((_ isRepeat: Bool) -> Bool)?
+    /// ⌘⇧C com o Safari em primeiro plano (copiar a URL da aba atual).
+    /// O evento é sempre engolido; a ação roda fora do callback do tap.
+    var onCommandShiftC: (() -> Void)?
     private var tap: CFMachPort?
     private(set) var isSafariFrontmost = false
 
@@ -89,6 +93,18 @@ final class KeyboardTap {
                let onCommandT {
                 let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
                 return onCommandT(isRepeat) ? nil : pass
+            }
+            if key == Self.cKey,
+               isSafariFrontmost,
+               flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]) == [.maskCommand, .maskShift],
+               delegate?.isSessionActive != true,
+               let onCommandShiftC {
+                // Só no primeiro keyDown; as repetições da tecla segurada são engolidas.
+                if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                    // AppleScript é síncrono: fora do callback, para o sistema não desligar o tap.
+                    DispatchQueue.main.async(execute: onCommandShiftC)
+                }
+                return nil
             }
             if key == Self.tabKey,
                flags.contains(.maskControl),

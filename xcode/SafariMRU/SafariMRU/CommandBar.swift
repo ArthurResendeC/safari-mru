@@ -248,7 +248,8 @@ final class CommandBarController {
         suggestTask?.cancel()
         suggestTask = nil
         let (mode, rest) = parsedQuery()
-        guard mode == nil, !rest.isEmpty, !CommandParse.isURL(rest) else { return }
+        // Bangs ("!gh foo") vão direto para o unduck; sugestões do Google não ajudam.
+        guard mode == nil, !rest.isEmpty, !rest.hasPrefix("!"), !CommandParse.isURL(rest) else { return }
 
         let query = model.query
         let url = URL(string: "https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&q="
@@ -402,7 +403,7 @@ private struct CommandBarView: View {
 
     private var placeholder: String {
         if let label = model.modeLabel { return "Buscar em \(label)…" }
-        return "Buscar abas, no Google ou digitar uma URL"
+        return "Buscar abas, na web (!bangs) ou digitar uma URL"
     }
 
     var body: some View {
@@ -516,7 +517,7 @@ private struct RowView: View {
         case .modeQuery(let label, let query, _): "\(label): \(query)"
         case .openURL(let url): url
         case .history(let entry): entry.title.isEmpty ? entry.url : entry.title
-        case .search(let text): "Buscar no Google: \(text)"
+        case .search(let text): "Buscar: \(text)"
         case .suggestion(let text): text
         }
     }
