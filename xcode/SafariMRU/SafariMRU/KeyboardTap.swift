@@ -95,7 +95,8 @@ final class KeyboardTap {
                 return onCommandT(isRepeat) ? nil : pass
             }
             if key == Self.cKey,
-               isSafariFrontmost,
+               // Só o Safari normal: o AppleScript do ⌘⇧C fala com "Safari", não com o Technology Preview.
+               NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.Safari",
                flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]) == [.maskCommand, .maskShift],
                delegate?.isSessionActive != true,
                let onCommandShiftC {

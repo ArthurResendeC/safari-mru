@@ -218,6 +218,11 @@ final class CommandBarController {
             .filter { !visited.contains($0) }
         let room = Self.maxRows - tabs.count - visited.count - fixed.count
         let suggested = suggestions.prefix(max(0, room)).map(CommandRow.suggestion)
+        // Texto com cara de URL: "Abrir" fica no topo, para o histórico não tomar o Enter
+        // ("apple.com" abre apple.com, não apple.com/iphone).
+        if case .openURL = fixed.first {
+            return [fixed[0]] + visited + fixed.dropFirst() + suggested + tabs
+        }
         return visited + fixed + suggested + tabs
     }
 
