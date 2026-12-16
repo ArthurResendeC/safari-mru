@@ -6,7 +6,9 @@ Safari's built-in Ctrl+Tab cycles through tabs left to right. This project makes
 
 Hold **Ctrl** and press **Tab** to move forward through the list, **Shift+Tab** to move back, and release Ctrl to switch tabs. **Esc** closes the overlay without switching, and clicking a card switches to that tab. A quick tap (Ctrl+Tab and release) toggles straight between your two most recent tabs, without showing the overlay.
 
-The app also turns **⌘T** into an Arc-style command bar: it searches open tabs in every window and your Safari history, suggests Google searches, opens URLs and supports prefix shortcuts. See [⌘T command bar](#t-command-bar).
+The app also turns **⌘T** into an Arc-style command bar: it searches open tabs in every window and your Safari history, searches the web through [unduck](https://unduck.link) (DuckDuckGo `!bangs`, resolved locally), opens URLs and supports prefix shortcuts. See [⌘T command bar](#t-command-bar).
+
+**⌘⇧C** copies the current tab's URL to the clipboard, like Zen Browser. If there is no URL to copy (no window, empty tab), the Mac beeps. This replaces Safari's own ⌘⇧C (Web Inspector's element selection) while the app is running.
 
 Personal project, not on the App Store: you build and run it on your own Mac.
 
@@ -42,7 +44,7 @@ While the app is running and has data from the extension, **⌘T** in Safari ope
 | What you type | What shows up |
 | --- | --- |
 | nothing | the 5 most recently used tabs in the window, and **New tab** |
-| text | tabs from **every window** with those words in the title or URL, pages from your **Safari history**, a Google search and Google suggestions |
+| text | tabs from **every window** with those words in the title or URL, pages from your **Safari history**, a web search through unduck and Google suggestions |
 | something like `apple.com` or `localhost:3000` | **Open** the URL in a new tab |
 | `gh react` | search in the `gh` mode (see below) |
 
@@ -53,7 +55,9 @@ While the app is running and has data from the extension, **⌘T** in Safari ope
 
 **History:** Safari doesn't let extensions read the history, so the app reads `~/Library/Safari/History.db` directly. It opens the file read-only and copies nothing. This needs **Full Disk Access**: System Settings → Privacy & Security → Full Disk Access → **+** → `build/Build/Products/Debug/SafariMRU.app`. The app's menu shows whether access is granted and has a shortcut to that setting. Without the permission, ⌘T just doesn't show history. Typing a site's name, such as `railway`, puts its home page first. Search result pages and pages already open in a tab are left out.
 
-Suggestions send what you type to Google, like any browser address bar. They aren't requested for URLs or inside a mode.
+Suggestions send what you type to Google, like any browser address bar. They aren't requested for URLs, `!bangs` or inside a mode.
+
+Web searches go to `https://unduck.link?q=…`. Bangs like `!gh react` or `!yt lofi` jump straight to that site; text without a bang goes to unduck's default (Google, unless you change it on unduck.link).
 
 ### Prefix modes
 

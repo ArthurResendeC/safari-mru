@@ -75,6 +75,15 @@ enum SafariBridge {
         end tell
         return "ok"
     end openurl
+
+    on currenturl()
+        tell application "Safari"
+            if (count of windows) is 0 then return ""
+            set u to URL of current tab of front window
+            if u is missing value then return ""
+            return u
+        end tell
+    end currenturl
     """
 
     private static let script: NSAppleScript? = {
@@ -101,6 +110,20 @@ enum SafariBridge {
     /// Abre a URL numa aba nova da janela da frente (ou numa janela nova).
     static func open(url: String) {
         call("openurl", url)
+    }
+
+    /// Copia para a área de transferência a URL da aba atual da janela da frente (⌘⇧C).
+    /// Devolve false se não houver janela ou URL (ex.: aba vazia).
+    @discardableResult
+    static func copyCurrentURL() -> Bool {
+        guard let url = call("currenturl"), !url.isEmpty else { return false }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(url, forType: .string)
+        if let parsed = URL(string: url) {
+            pasteboard.setString(parsed.absoluteString, forType: .URL)
+        }
+        return true
     }
 
     /// Chama um handler do script com argumentos inteiros ou texto.

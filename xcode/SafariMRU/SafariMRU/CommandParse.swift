@@ -67,8 +67,10 @@ enum CommandParse {
         text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? text
     }
 
+    /// Busca pelo unduck (https://unduck.link): bangs do DuckDuckGo (`!gh foo`) resolvidas
+    /// no navegador, sem passar pelo servidor do DDG. Sem bang, cai no Google.
     static func searchURL(_ text: String) -> String {
-        "https://www.google.com/search?q=" + encode(trim(text))
+        "https://unduck.link?q=" + encode(trim(text))
     }
 
     static func modeURL(_ mode: CommandMode, _ text: String) -> String {

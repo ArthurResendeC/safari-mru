@@ -24,6 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tap.onCommandT = { [weak self] isRepeat in
             self?.commandBar.handleCommandT(isRepeat: isRepeat) ?? false
         }
+        tap.onCommandShiftC = {
+            if SafariBridge.copyCurrentURL() {
+                Toast.show("URL copiada")
+            } else {
+                NSSound.beep()
+            }
+        }
         server.start()
         setUpStatusItem()
         startTapWhenTrusted()

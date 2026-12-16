@@ -63,6 +63,8 @@ final class CommandBarController {
     private var historyResults: [HistoryEntry] = []
     private var historyTask: Task<Void, Never>?
     private var keyMonitor: Any?
+    /// O usuário mexeu na seleção (setas) desde a última mudança do texto.
+    private var selectionMoved = false
     /// Topo do painel, fixo enquanto a altura muda com o número de linhas.
     private var panelTop: CGFloat = 0
 
@@ -188,28 +190,53 @@ final class CommandBarController {
         if CommandParse.isURL(rest) { fixed.append(.openURL(CommandParse.toURL(rest))) }
         fixed.append(.search(rest))
 
-        let tabs = CommandParse.rank(candidates, query: rest)
-            .prefix(Self.maxTabs)
-            .map { CommandRow.tab($0.tab, otherWindow: !$0.inFocusedWindow) }
-        // Páginas do histórico que já estão abertas aparecem como aba, não de novo.
-        let openURLs = Set(candidates.map { Self.normalized($0.tab.url) })
+        // Ordem: histórico, URL/busca, sugestões e, por último, abas abertas que contêm o texto.
+        // Uma página do histórico que já está aberta fica na posição do histórico,
+        // mas vira a aba (Enter troca para ela em vez de abrir outra igual).
+        var openTabs: [String: CommandParse.Candidate] = [:]
+        for c in candidates {
+            let key = Self.normalized(c.tab.url)
+            // Prefere a aba da janela em foco, depois a usada mais recentemente.
+            if let current = openTabs[key],
+               current.inFocusedWindow && !c.inFocusedWindow
+                || (current.inFocusedWindow == c.inFocusedWindow && current.mruPosition <= c.mruPosition) {
+                continue
+            }
+            openTabs[key] = c
+        }
+
+        let rankedTabs = CommandParse.rank(candidates, query: rest).prefix(Self.maxTabs)
         let visited = historyResults
-            .filter { !openURLs.contains(Self.normalized($0.url)) }
-            .prefix(min(Self.maxHistory, Self.maxRows - tabs.count - fixed.count))
-            .map(CommandRow.history)
+            .prefix(min(Self.maxHistory, Self.maxRows - rankedTabs.count - fixed.count))
+            .map { entry -> CommandRow in
+                guard let open = openTabs[Self.normalized(entry.url)] else { return .history(entry) }
+                return .tab(open.tab, otherWindow: !open.inFocusedWindow)
+            }
+        // Abas que já apareceram no lugar do histórico não se repetem no fim.
+        let tabs = rankedTabs
+            .map { CommandRow.tab($0.tab, otherWindow: !$0.inFocusedWindow) }
+            .filter { !visited.contains($0) }
         let room = Self.maxRows - tabs.count - visited.count - fixed.count
         let suggested = suggestions.prefix(max(0, room)).map(CommandRow.suggestion)
-        return tabs + visited + fixed + suggested
+        // Texto com cara de URL: "Abrir" fica no topo, para o histórico não tomar o Enter
+        // ("apple.com" abre apple.com, não apple.com/iphone).
+        if case .openURL = fixed.first {
+            return [fixed[0]] + visited + fixed.dropFirst() + suggested + tabs
+        }
+        return visited + fixed + suggested + tabs
     }
 
     private static func normalized(_ url: String) -> String {
         url.hasSuffix("/") ? String(url.dropLast()) : url
     }
 
+    /// `keepSelection`: resultados assíncronos (histórico, sugestões) chegaram. A seleção
+    /// só fica onde está se o usuário a moveu; senão volta ao topo, onde está o melhor resultado.
     private func rebuild(keepSelection: Bool = false) {
         let previous = model.rows.indices.contains(model.selected) ? model.rows[model.selected] : nil
         model.rows = buildRows()
-        if keepSelection, let previous, let i = model.rows.firstIndex(of: previous) {
+        if !keepSelection { selectionMoved = false }
+        if keepSelection, selectionMoved, let previous, let i = model.rows.firstIndex(of: previous) {
             model.selected = i
         } else {
             model.selected = 0
@@ -248,7 +275,8 @@ final class CommandBarController {
         suggestTask?.cancel()
         suggestTask = nil
         let (mode, rest) = parsedQuery()
-        guard mode == nil, !rest.isEmpty, !CommandParse.isURL(rest) else { return }
+        // Bangs ("!gh foo") vão direto para o unduck; sugestões do Google não ajudam.
+        guard mode == nil, !rest.isEmpty, !rest.hasPrefix("!"), !CommandParse.isURL(rest) else { return }
 
         let query = model.query
         let url = URL(string: "https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&q="
@@ -304,6 +332,7 @@ final class CommandBarController {
         let count = model.rows.count
         guard count > 0 else { return }
         model.selected = ((model.selected + delta) % count + count) % count
+        selectionMoved = true
     }
 
     private func exitMode() {
@@ -402,7 +431,7 @@ private struct CommandBarView: View {
 
     private var placeholder: String {
         if let label = model.modeLabel { return "Buscar em \(label)…" }
-        return "Buscar abas, no Google ou digitar uma URL"
+        return "Buscar abas, na web (!bangs) ou digitar uma URL"
     }
 
     var body: some View {
@@ -516,7 +545,7 @@ private struct RowView: View {
         case .modeQuery(let label, let query, _): "\(label): \(query)"
         case .openURL(let url): url
         case .history(let entry): entry.title.isEmpty ? entry.url : entry.title
-        case .search(let text): "Buscar no Google: \(text)"
+        case .search(let text): "Buscar: \(text)"
         case .suggestion(let text): text
         }
     }

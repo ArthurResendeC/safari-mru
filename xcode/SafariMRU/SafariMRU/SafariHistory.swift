@@ -142,6 +142,8 @@ nonisolated final class SafariHistory: @unchecked Sendable {
         return (host.contains("google.") && path == "/search")
             || (host.hasSuffix("bing.com") && path == "/search")
             || (host.hasSuffix("duckduckgo.com") && u.query()?.contains("q=") == true)
+            // Buscas do ⌘T passam por unduck.link?q=… antes do redirecionamento.
+            || (host.hasSuffix("unduck.link") && u.query()?.contains("q=") == true)
     }
 
     /// Domínio começando pela primeira palavra pesa mais (digitar "railway" acha railway.com);
